@@ -297,15 +297,21 @@ async def search_shop(query: str):
 
 @app.get("/shop/gettoken")
 async def get_token():
+    if not C_NAVER_CLIENT_ID or not C_NAVER_CLIENT_SECRET:
+        raise HTTPException(status_code=500, detail="Commerce API credentials are not configured")
     try:
         url = "https://api.commerce.naver.com/external/v1/oauth2/token"
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
         }
         timestamp = str(int(time.time() * 1000))
-        datta = "client_id=2wUxkUa52hDs2KANGAAwkK&timestamp="+timestamp+"&client_secret_sign="+str(generate_hash_base64("2wUxkUa52hDs2KANGAAwkK", "$2a$04$Ft7sTzGhIK0y2qkkEfxuIu", timestamp))+"&type=SELF"
+        datta = {
+            "client_id": C_NAVER_CLIENT_ID,
+            "timestamp": timestamp,
+            "client_secret_sign": generate_hash_base64(C_NAVER_CLIENT_ID, C_NAVER_CLIENT_SECRET, timestamp),
+            "type": "SELF",
+        }
         response = requests.post(url, headers=headers, data=datta)
-        print(response.json())
         response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as http_err:
